@@ -16,10 +16,15 @@ This project is currently just a prototype for a more complete system. It was de
 1. Identify options for storing entities, artifacts, etc., especially in a distributed system. JBoss already has experience with database systems (e.g., [Cassandra](http://cassandra.apache.org), [MongoDB](http://www.mongodb.org), [PostgreSQL](http://www.postgresql.org), etc.). Are there alternatives?
 
 The prototype effort was also a great place to investigate some new or different technologies:
+
 1. [Transaction logs](http://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying) - very simple but powerful mechanism to handle large volumes of data very quickly. [Apache Kafka](http://kafka.apache.org) is one of the best implementations, but how well does it work, how easy is it to use, and how does its approach to replication and partitioning change the design of the data service?
 1. Stream processing - This is often used in real-time analytics (e.g., process the Twitter firehose, analyze and monitor website requests and services, processing data in Hadoop, etc.), but is there potential for data storage and state management? What benefits and drawbacks does a stream-based approach have? How would requests that expect a response be handled? How should the streams be set up to maximize durability and fault-tolerance? Examples of stream processing frameworks include [Apache Samza](http://samza.incubator.apache.org) and [Apache Storm](https://storm.apache.org). Many stream processing architectures also can produce tremendous volumes of metrics about the system itself. What benefit might this have for real-time monitoring of a distributed data service?
 1. [Microservices](http://en.wikipedia.org/wiki/Microservices) - This is a weakly-defined term that means different things to different people. But is it feasible to implement a mobile data service using small services that consume one stream and output to another? Apache Samza will help with this, though it is more heavily oriented around [Apache YARN](http://hadoop.apache.org/docs/current/hadoop-yarn/hadoop-yarn-site/YARN.html) rather than [Kubernetes](http://kubernetes.io).
 1. [CQRS](http://msdn.microsoft.com/en-us/library/dn568103.aspx) - This style of architecture separates operations that read data from operations that update data. How does this affect performance, scalability, durability, and extensibility? Is it advantageous to use separate stores/views for separate types of queries/reads? Does the complexity permeate into each individual part (e.g., microservice), or can individual functions be kept simple?
+
+## Status
+
+The codebase includes an [example application](https://github.com/rhauch/debezium#running-the-code) that demonstrates the basics and how data flows through the system. It includes a script that will start all of the processes that form Debezium (including Zookeeper, Kafka, and YARN for the multiple Samza "services"), plus an example app that uses Debezium.
 
 ## Current features
 
