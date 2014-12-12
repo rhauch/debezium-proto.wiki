@@ -1,7 +1,28 @@
 ## What is Debezium?
 Debezium is a prototype for a **fast**, **scalable**, **distributed**, **durable**, and **eventually consistent** data service for mobile apps, and can be easily incorporated into Mobile Backend As A Service (MBaaS) systems. It is easy to use, and can reliably handle large volumes of data and large numbers of concurrent changes. It stores all data in durable, replicated, and partitioned transaction logs, and its functionality is implemented as a series of microservices that consume these logs and produce other logs. Debezium can provide mobile data storage for a Mobile Backend As A Service (MBaaS).
 
-## Features
+## This is a prototype
+
+This project is currently just a prototype for a more complete system. It was developed to help reach some specific goals:
+
+1. Identify directions that satisfy the requirements of data access, data sync, subscriptions, and push notifications within the context of a data service for the LiveOak and AeroGear projects.
+1. Identify the techniques and patterns client apps can use to access and update data even when:
+  1. multiple versions of the client app use the same LiveOak database/application;
+  1. many clients are concurrently updating the same data;
+1. Identify the pros/cons of the pre-defined consistency policies, how they might be implemented, and how they might be affected by the notion of *public* and *private* database. Are transactions required? Is it possible for a data service to be eventually consistent but repeatable and predictable without the use of transactions?
+1. Identify the pros/cons of schemas for client app development.
+1. Identify the feasibility of *schema learning*? What is easily accomplished, and what is more difficult to infer?
+1. Identify how dynamically provisioning databases affects the design of the data service.
+1. Identify options for storing entities, artifacts, etc., especially in a distributed system.
+
+The prototype effort was also a great place to investigate some new or different technologies:
+1. [Transaction logs](http://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying) - very simple but powerful mechanism to handle large volumes of data very quickly. [Apache Kafka](http://kafka.apache.org) is one of the best implementations, but how well does it work, how easy is it to use, and how does its approach to replication and partitioning change the design of the data service?
+1. Stream processing - This is often used in real-time analytics (e.g., process the Twitter firehose, analyze and monitor website requests and services, processing data in Hadoop, etc.), but is there potential for data storage and state management? What benefits and drawbacks does a stream-based approach have? How would requests that expect a response be handled? How should the streams be set up to maximize durability and fault-tolerance? Examples of stream processing frameworks include [Apache Samza](http://samza.incubator.apache.org) and [Apache Storm](https://storm.apache.org). Many stream processing architectures also can produce tremendous volumes of metrics about the system itself. What benefit might this have for real-time monitoring of a distributed data service?
+1. [Microservices](http://en.wikipedia.org/wiki/Microservices) - This is a weakly-defined term that means different things to different people. But is it feasible to implement a mobile data service using small services that consume one stream and output to another? Apache Samza will help with this, though it is more heavily oriented around [Apache YARN](http://hadoop.apache.org/docs/current/hadoop-yarn/hadoop-yarn-site/YARN.html) rather than [Kubernetes](http://kubernetes.io).
+1. [CQRS](http://msdn.microsoft.com/en-us/library/dn568103.aspx) - This style of architecture separates operations that read data from operations that update data. How does this affect performance, scalability, durability, and extensibility? Is it advantageous to use separate stores/views for separate types of queries/reads? Does the complexity permeate into each individual part (e.g., microservice), or can individual functions be kept simple?
+
+## Current features
+
 Debezium has the following user-level features:
 
 * Easily provision databases
@@ -18,6 +39,16 @@ Debezium's architecture has the following characteristics:
 * All data is partitioned, making it easier to scale while *sharing nothing*
 * Fault tolerant: even if the entire system crashes, when restarted Debezium will pick up with whatever requests were accepted without losing or skipping any data.
 * Add new microservices that consume existing data channels
+
+## Future features
+
+Several features are likely to be needed beyond the prototype, but these were either lower-risk or lower-priority:
+
+* Integrate with AeroGear's Unified Push Server (easy)
+* Get all entities in a particular zone (easy)
+* Query database to find entities matching criteria (moderate, would likely use external storage)
+* Integrate into LiveOak (easy)
+* Easily deploy on OpenShift
 
 ## Using Debezium
 Typically the developer of a mobile app would provision a new database for that app, which is then immediately ready for the app to start uploading and adding data. Data is organized into aggregate *entities* that are represented with JSON, and entities with similar structure are stored in *collections* named for the type of entity. Entities within a collection can be grouped together in *zones*. For example, an address book application might have a "Contacts" collection, where each entity in that collection represents the contact information about a particular person, and all entities owned by a user might be stored in a zoned named for the user.
