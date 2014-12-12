@@ -13,7 +13,7 @@ This project is currently just a prototype for a more complete system. It was de
 1. Identify the pros/cons of schemas for client app development.
 1. Identify the feasibility of *schema learning*? What is easily accomplished, and what is more difficult to infer?
 1. Identify how dynamically provisioning databases affects the design of the data service.
-1. Identify options for storing entities, artifacts, etc., especially in a distributed system.
+1. Identify options for storing entities, artifacts, etc., especially in a distributed system. JBoss already has experience with database systems (e.g., [Cassandra](http://cassandra.apache.org), [MongoDB](http://www.mongodb.org), [PostgreSQL](http://www.postgresql.org), etc.). Are there alternatives?
 
 The prototype effort was also a great place to investigate some new or different technologies:
 1. [Transaction logs](http://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying) - very simple but powerful mechanism to handle large volumes of data very quickly. [Apache Kafka](http://kafka.apache.org) is one of the best implementations, but how well does it work, how easy is it to use, and how does its approach to replication and partitioning change the design of the data service?
