@@ -105,10 +105,27 @@ This might be perfectly acceptable for our app developer. But if not, the develo
 * If her phone's request is received first, the contact will have a first name of "Sally", a middle name of "Carter", and a last name of "Johnson". Then when the tablet connects, the first name is changed to "Sally", the middle name to "Marie", and the last name to "Johnston" (with a "t"). Now the contact will be for "**Sally Marie Johnston**" (with a "t"), and *this exactly reflects what Gwen typed into her tablet*.
 * If her tablet's request is received first, the contact will still have a first name of "Sally", a middle name of "Marie", and a last name of "Johnston" (with a "t"). Then when the phone connects, the first name is changed to "Sally", the middle name to "Carter", and the last name to "Johnson" (without a "t"). Now the contact will be for "**Sally Carter Johnson**" (without a "t"), and this *exactly reflects what Gwen typed into her phone*.
 
-In this case, the end state of the contact still depends on the order they are received, but at least that end state will always reflect *one* of the two states explicitly entered by Gwen.
+In this case, the end state of the contact still depends on the order they are received, but at least that end state will always have consistent first, middle, and last names, and will always reflect *one* of the two states explicitly entered by Gwen.
+
+Should we just update all of the fields of the contact anytime one field is changed? Probably not. Changing the first, middle, and last name fields together works because our users will likely view them as a whole: they form contacts *full name*. And maybe our developer does the same thing for all of the fields associated with each complete address. But many of the other fields for phone numbers, titles, birthdays, etc. are probably best not tied to other fields.
 
 ## Data sync
 
-What if when Gwen was traveling home the app was not running on her tablet, so when they both reconnected only the phone send it's changes to the service? In this case, shortly after the tablet reconnects it should receive the push notifications. And if our app applies the incoming updates first and then attempt to re-build any locally-held patches, the developer can choose whether to automatically submit the new patches, discard the new patches (especially if they are no-ops), or prompt the user.
+So far, our contact app is pretty basic: it knows how to:
 
-In short, our application can handle data synchronization with just a bit of additional logic about whether to first check for and/or process notifications before rebuilding any locally-held patches.
+* Read contacts from the service and store them locally
+* Change contacts and submit patches, handling the result by always updating local storage and, if the patch fails, rebuild it based upon the updated contact entity and submit the new patch
+* Subscribe to the zone in which the app stores all of the user's contact entities
+* Respond to push notifications when entities in our user's zone are created, updated, or removed
+
+What else does our app have to do to properly support data synchronization?
+
+Consider a similar scenario to the one discussed above: if when Gwen was traveling home the app was not running on her tablet, so when they both devices reconnected only the phone send its changes to the service? In this case, the tablet should receive the push notifications for the changes made on the phone. And if our app applies the incoming updates first and then attempt to re-build any locally-held patches, the developer can choose whether to automatically submit the new patches, discard the new patches (especially if they are no-ops), or prompt the user.
+
+In short, our application can handle data synchronization with just a bit of additional logic about whether to first check for and/or process notifications before rebuilding any locally-held patches. This is it:
+
+* Read contacts from the service and store them locally
+* Change contacts and submit patches, handling the result by always updating local storage and, if the patch fails, rebuild it based upon the updated contact entity and submit the new patch
+* Subscribe to the zone in which the app stores all of the user's contact entities
+* Respond to push notifications when entities in our user's zone are created, updated, or removed
+* Upon startup, first check for and/or process unacknowledged notifications before rebuilding locally-held patches based upon the updated contact entities and submitting the new patches
