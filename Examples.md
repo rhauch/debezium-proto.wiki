@@ -1,3 +1,5 @@
+This page contains descriptions of several notional apps that highlight some of the different features of Debezium. Each example shows one of many possible ways to design that kind of app.
+
 # Contacts App
 
 ## Requirements
@@ -129,3 +131,21 @@ In short, our application can handle data synchronization with just a bit of add
 * Subscribe to the zone in which the app stores all of the user's contact entities
 * Respond to push notifications when entities in our user's zone are created, updated, or removed
 * Upon startup, first check for and/or process unacknowledged notifications before rebuilding locally-held patches based upon the updated contact entities and submitting the new patches
+
+# Conference App
+
+## Requirements
+This app allows users to view the schedule of conferences for which they've registered. The app updates their conference schedules, allows them to identify "interesting" talks (those they'd like to see), and alerts them to conference news and last minute schedule changes. The user can also rate a talk (presumably after they attend it), and they can give feedback to the conference organizers.
+
+A single user can have the app installed on multiple devices. The app should synchronize the user's preferences, interesting talks, and ratings across all of the user's devices. News items and schedule changes should result in notifications.
+
+## Approach
+The developer provisions a new database for this app, and the app stores a number of different kinds of entities: 
+
+* **Conferences** - this collection stores one entity for each public conference. All entities are stored in the default zone, and are readable by everyone.
+* **Tracks** - this collection stores one entity for each conference track. All track entities are stored in a zone named with a conference ID, and are readable by everyone. A track entity contains details about all of the talks within the track.
+* **Speakers** - this collection stores one entity for each speaker at a conference. All speaker entities are stored in a in a zone named with a conference ID, and are readable by everyone.
+* **News** - this collection stores one entity for each announcement or news item. All news item entities are stored in a zone named with a conference ID, and are readable by everyone.
+* **Ratings** - this collection stores one entity for each user's rating of a single talk. All ratings are stored in a zone named with a conference ID, and are readable by everyone.
+
+Immediately after provisioning, the developer is able to modify the app to start populating the database with conferences, tracks, speakers, news, and ratings. Debezium starts to automatically build a schema.
