@@ -1,6 +1,15 @@
 Debezium uses several different streams to store various kinds of data. Streams are implemented via Kafka topics. Therefore, each stream is produced by at least one service, and most streams are consumed by at least one service. Each stream can be partitioned and each partition is persisted durably (via append-only log) and replicated.
 
-* `[entity-batches](#entity-batches)`
+* [entity-batches](#entity-batches)
+* [entity-patches](#entity-patches)
+* [entity-updates](#entity-updates)
+* [schema-patches](#schema-patches)
+* [schema-updates](#schema-updates)
+* [schema-learning](#schema-learning)
+* [partial-responses](#partial-responses)
+* [connections](#connections)
+* [zone-changes](#zone-changes)
+* [changes-by-device](#changes-by-device)
 
 ### `entity-batches`
 
@@ -73,21 +82,15 @@ Here’s a sample batch request that contains a single patch to set three fields
 
 ### `entity-patches`
 
-#### Description
-The stream containing requests that each operate upon batch of entities within a database. Thus, the stream provides a durable record of each batch-level request as it is received by the driver.
+**Description:** The stream containing requests that each operate upon a single entity within a database. This stream provides a durable record of all entity patch requests received by the driver.
 
-#### Key
-unique request ID string
+**Key:** entity ID
 
-#### Partitioned by
-unique request ID string
+**Partitioned by:** entity ID
 
-#### Details 
+**Message format:** JSON
 
-#### Message Format
-JSON
-
-#### Required Fields
+**Required Fields:**
 
 Field | Type | Description
 ------|------|------------
@@ -95,10 +98,15 @@ clientid | string | Unique identifier of the client process, typically represent
 request | long | A unique request number specific to the client.
 user | string | Unique identifier of the user on behalf of which the client submitted the request.
 dbid | string | Unique database name.
+collection | string | The name of the collection (e.g., type of entity).
+zone | string | The name of the zone within the collection.
+entity | string | The unique identifier of the entity that is the target of the patch.
+parts | int | The total number of parts (e.g., patches) that make up the batch request.
+part | int | The 1-based part number for this patch within the batch.
 begun | long | The client-specific timestamp at which the request was submitted to the client.
-patches | array | The array of raw patch documents (no other metadata), one for each patch.
+ops | array | The array of operation documents that make up this patch.
 
-#### Optional Fields
+**Optional Fields:**
 
 Field | Type | Default | Description
 ------|------|---------|------------
@@ -107,39 +115,123 @@ includeBefore | boolean | `false` | If `true` then any results should include th
 includeAfter | boolean | `false` | If `true` then any results should include the representation of the entity after it is updated.
 
 **Sample Message:**
+Here’s a sample patch request to set three fields on a single entity in the “Contacts” collection. 
+
 ```
   {
       "db": "my-db", 
+      "collection": "Contacts", 
+      "zone": "default",
+      "entity": "400cb092-00af-4e44-bdcb-1a0c536692bf",
       "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
       "request": 2, 
       "user": "jsmith", 
       "begun": 1415747086227, 
+      "part": 1, 
+      "parts": 1, 
       "includeBefore": true, 
       "includeAfter": true, 
       "learning" : true,
-      "patches" : [ 
+      "ops": [
           {
-              "collection": "Contacts", 
-              "zone": "default",
-              "entity": "400cb092-00af-4e44-bdcb-1a0c536692bf",
-              "ops": [
-                  {
-                      "op": "add", 
-                      "path": "firstName", 
-                      "value": "Sally"
-                  }, 
-                  {
-                      "op": "add", 
-                      "path": "lastName", 
-                      "value": "Anderson"
-                  }, 
-                  {
-                      "op": "add", 
-                      "path": "phone/home", 
-                      "value": "1-222-555-1234"
-                  }
-              ]
+              "op": "add", 
+              "path": "firstName", 
+              "value": "Sally"
+          }, 
+          {
+              "op": "add", 
+              "path": "lastName", 
+              "value": "Anderson"
+          }, 
+          {
+              "op": "add", 
+              "path": "phone/home", 
+              "value": "1-222-555-1234"
           }
       ]
   }
 ```
+
+### `entity-updates`
+
+**Description:** The stream containing responses after each entity was updated. This stream provides a durable record of all entities that were changed.
+
+**Key:** entity ID
+
+**Partitioned by:** entity ID
+
+**Message format:** JSON
+
+**Required Fields:**
+
+Field | Type | Description
+------|------|------------
+clientid | string | Unique identifier of the client process, typically represented as a type 4 (random) UUID as a hexadecimal string
+request | long | A unique request number specific to the client.
+user | string | Unique identifier of the user on behalf of which the client submitted the request.
+dbid | string | Unique database name.
+collection | string | The name of the collection (e.g., type of entity).
+zone | string | The name of the zone within the collection.
+entity | string | The unique identifier of the entity that is the target of the patch.
+parts | int | The total number of parts (e.g., patches) that make up the batch request.
+part | int | The 1-based part number for this patch within the batch.
+begun | long | The client-specific timestamp at which the request was submitted to the client.
+ops | array | The array of operation documents that make up this patch.
+status | int | Patch status code specifies whether the patch was successful or, if failed, the reason for the failure. Possible values are: '1' for success, '2' if the identified entity did not exist, or '3' if the patch could not be applied. See also 'error' field.
+
+**Optional Fields:**
+
+Field | Type | Default | Description
+------|------|---------|------------
+learning | boolean | `false` | If `true` then the entity should be used by the schema learning algorithm.
+includeBefore | boolean | `false` | If `true` then any results should include the representation of the entity before it is updated.
+includeAfter | boolean | `false` | If `true` then any results should include the representation of the entity after it is updated.
+error | string | Description of the failure. Included only if the "status" field value was not '1' (success).
+after | document | The complete representation of the entity after the patch was applied. Included only if the request’s "includeAfter" field value was previously "true".
+before | document | The complete representation of the entity before the patch was applied. Included only if the request’s "includeBefore" field value was previously "true".
+
+**Sample Message:**
+Here’s a sample message that shows a successful update of the given entity in the "Contacts" collection, in response to the entity patch request given as the sample for the [entity-patches](#entity-patches) stream. 
+
+```
+  {
+      "db": "my-db", 
+      "collection": "Contacts", 
+      "zone": "default",
+      "entity": "400cb092-00af-4e44-bdcb-1a0c536692bf",
+      "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
+      "request": 2, 
+      "user": "jsmith", 
+      "begun": 1415747086227, 
+      "part": 1, 
+      "parts": 1, 
+      "ops": [
+          {
+              "op": "add", 
+              "path": "firstName", 
+              "value": "Sally"
+          }, 
+          {
+              "op": "add", 
+              "path": "lastName", 
+              "value": "Anderson"
+          }, 
+          {
+              "op": "add", 
+              "path": "phone/home", 
+              "value": "1-222-555-1234"
+          }
+      ], 
+      "status": 1, 
+      "before": null,
+      "after": {
+          "firstName": "Sally", 
+          "lastName": "Anderson",
+          "phone": {
+              "home": "1-222-555-1234"
+          }
+      }
+  }
+```
+
+There are several things to note. First, the only responses recorded in the `entity-updates` stream are those for which the corresponding patch was successfully applied. That means that all messages in this stream should have a `status` field value of "1" to denote successful patch application. Secondly, in this case the `before` field is `null` even though `includeBefore` was `true` -- that means that this entity was created as part of the application of the patch.
