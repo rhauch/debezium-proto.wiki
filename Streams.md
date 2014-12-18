@@ -238,9 +238,233 @@ There are several things to note. First, the only responses recorded in the `ent
 
 ### `schema-patches`
 
+**Description:** The stream containing requests that each operate upon a single database schema. This stream provides a durable record of all schema patch requests received by the driver.
+
+**Key:** database ID
+
+**Partitioned by:** database ID
+
+**Message format:** JSON
+
+**Required Fields:**
+
+Field | Type | Description
+------|------|------------
+clientid | string | Unique identifier of the client process, typically represented as a type 4 (random) UUID as a hexadecimal string
+request | long | A unique request number specific to the client.
+user | string | Unique identifier of the user on behalf of which the client submitted the request.
+dbid | string | Unique database name.
+parts | int | The total number of parts (e.g., patches) that make up the batch request.
+part | int | The 1-based part number for this patch within the batch.
+begun | long | The client-specific timestamp at which the request was submitted to the client.
+ops | array | The array of operation documents that make up this patch.
+
+**Optional Fields:**
+
+Field | Type | Default | Description
+------|------|---------|------------
+includeBefore | boolean | `false` | If `true` then any results should include the representation of the entity before it is updated.
+includeAfter | boolean | `false` | If `true` then any results should include the representation of the entity after it is updated.
+
+**Sample Message:**
+Here’s a sample patch request to define a new field named `firstName` within the `Contacts` entity type of the `my-db` database.
+
+```
+  {
+      "db": "my-db", 
+      "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
+      "request": 2, 
+      "user": "jsmith", 
+      "begun": 1415747089227, 
+      "part": 1, 
+      "parts": 1, 
+      "includeBefore": true, 
+      "includeAfter": true, 
+      "ops": [
+          {
+              "op": "add", 
+              "path": "Contacts/fields/firstName", 
+              "value": {
+                  "type" : "STRING",
+                  "optional" : false
+              }
+          }
+      ]
+  }
+```
+
 ### `schema-updates`
 
+**Description:** The stream containing requests that each operate upon a single database schema. This stream provides a durable record of all schema patch requests received by the driver.
+
+**Key:** database ID
+
+**Partitioned by:** database ID
+
+**Message format:** JSON
+
+**Required Fields:**
+
+Field | Type | Description
+------|------|------------
+clientid | string | Unique identifier of the client process, typically represented as a type 4 (random) UUID as a hexadecimal string
+request | long | A unique request number specific to the client.
+user | string | Unique identifier of the user on behalf of which the client submitted the request.
+dbid | string | Unique database name.
+parts | int | The total number of parts (e.g., patches) that make up the batch request.
+part | int | The 1-based part number for this patch within the batch.
+begun | long | The client-specific timestamp at which the request was submitted to the client.
+ops | array | The array of operation documents that make up this patch.
+status | int | Patch status code specifies whether the patch was successful or, if failed, the reason for the failure. Possible values are: '1' for success, '2' if the identified entity did not exist, or '3' if the patch could not be applied. See also 'error' field.
+
+**Optional Fields:**
+
+Field | Type | Default | Description
+------|------|---------|------------
+includeBefore | boolean | `false` | If `true` then any results should include the representation of the entity before it is updated.
+includeAfter | boolean | `false` | If `true` then any results should include the representation of the entity after it is updated.
+error | string | `null` | Description of the failure. Included only if the "status" field value was not '1' (success).
+before | document | `null` | The complete representation of the entity before the patch was applied. Included only if the request’s "includeBefore" field value was previously "true".
+after | document | `null` | The complete representation of the entity after the patch was applied. Included only if the request’s "includeAfter" field value was previously "true".
+
+**Sample Message:**
+Here’s a sample patch request to define a new field named `homePhone` within the `Contacts` entity type of the `my-db` database. Note that before the update the schema already defined the `Contacts` and `Groups` entity types.
+
+```
+  {
+      "db": "my-db", 
+      "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
+      "request": 2, 
+      "user": "jsmith", 
+      "begun": 1415747089227, 
+      "part": 1, 
+      "parts": 1, 
+      "includeBefore": true, 
+      "includeAfter": true, 
+      "ops": [
+          {
+              "op": "add", 
+              "path": "Contacts/fields/homePhone", 
+              "value": {
+                  "type" : "STRING",
+                  "optional" : true
+              }
+          }
+      ],
+      "status": 1, 
+      "before": {
+          "Contacts" : {
+              "fields" : {
+                  "firstName" : {
+                    "type" : "STRING",
+                    "optional" : false
+                  },
+                  "lastName" : {
+                    "type" : "STRING",
+                    "optional" : false
+                  }
+              }
+          },
+          "Groups" : {
+              "fields" : {
+                  "groupName" : {
+                    "type" : "STRING",
+                    "optional" : false
+                  }
+              }
+          }
+      },
+      "after": {
+          "Contacts" : {
+              "fields" : {
+                  "firstName" : {
+                    "type" : "STRING",
+                    "optional" : false
+                  },
+                  "lastName" : {
+                    "type" : "STRING",
+                    "optional" : false
+                  },
+                  "homePhone" : {
+                    "type" : "STRING",
+                    "optional" : true
+                  }
+              }
+          },
+          "Groups" : {
+              "fields" : {
+                  "groupName" : {
+                    "type" : "STRING",
+                    "optional" : false
+                  }
+              }
+          }
+      }
+  }
+```
+
 ### `schema-learning`
+
+**Description:** The stream that contains a combination of entity update messages and entity type update messages. Actually, the latter are derived from the schema update messages: if an updated schema has 4 entity types, then this stream will contain 4 entity type update messages. This stream is partitioned by entity type, ensuring that all entities for a given entity type as well as changes to that entity type always are stored within the same partition.
+
+**Key:** entity ID or database ID
+
+**Partitioned by:** entity type (collection) of the entity and schema update
+
+**Message format:** JSON
+* For schema updates, a structure outlined below.
+
+#### For entities
+The same messages (and thus structure) from [entity-updates](#entity-updates).
+
+#### For entity types
+The messages have the same header fields as the [schema-updates](#schema-updates) messages from which they are derived, but no `ops` fields are included and the `after` field contains only the representation of a single entity.
+
+**Required Fields:**
+
+Field | Type | Description
+------|------|------------
+clientid | string | Unique identifier of the client process, typically represented as a type 4 (random) UUID as a hexadecimal string
+request | long | A unique request number specific to the client.
+user | string | Unique identifier of the user on behalf of which the client submitted the request.
+dbid | string | Unique database name.
+parts | int | The total number of entity types in the schema.
+begun | long | The client-specific timestamp at which the request was submitted to the client.
+status | int | Always '1' signifying the entity type was successfully updated.
+after | document | The complete representation of the entity type after the patch was applied to the schema.
+
+**Sample Message:**
+Here’s a sample patch request to define a new field named `homePhone` within the `Contacts` entity type of the `my-db` database.
+
+```
+  {
+      "db": "my-db", 
+      "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
+      "request": 2, 
+      "user": "jsmith", 
+      "begun": 1415747089827, 
+      "part": 1, 
+      "status": 1, 
+      "after": {
+          "Contacts" : {
+              "fields" : {
+                  "firstName" : {
+                    "type" : "STRING",
+                    "optional" : false
+                  },
+                  "lastName" : {
+                    "type" : "STRING",
+                    "optional" : false
+                  },
+                  "homePhone" : {
+                    "type" : "STRING",
+                    "optional" : true
+                  }
+              }
+          }
+      }
+  }
+```
 
 ### `partial-responses`
 
