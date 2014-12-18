@@ -234,4 +234,26 @@ Here’s a sample message that shows a successful update of the given entity in 
   }
 ```
 
-There are several things to note. First, the only responses recorded in the `entity-updates` stream are those for which the corresponding patch was successfully applied. That means that all messages in this stream should have a `status` field value of "1" to denote successful patch application. Secondly, in this case the `before` field is `null` even though `includeBefore` was `true` -- that means that this entity was created as part of the application of the patch.
+There are several things to note. First, the only responses recorded in the `entity-updates` stream are those for which the corresponding patch was successfully applied. That means that all messages in this stream should have a `status` field value of "1" to denote successful patch application. Secondly, in this case the `before` field is `null` even though `includeBefore` was `true` -- that means that this entity was created as part of the application of the patch. Thirdly, because the `includeAfter` was also `true`, the representation of the updated entity is also included in the response.
+
+### `schema-patches`
+
+### `schema-updates`
+
+### `schema-learning`
+
+### `partial-responses`
+
+**Description:** The stream that contains the responses to all processed requests, including entity patches and schema patches. This stream provides a way for client drivers to get the responses as they are produced. This stream is partitioned by the unique identifier of the client drivers that submitted the request; this way a single client driver instance only has to monitor the partition that contains its responses.
+
+**Key:** unique request ID
+
+**Partitioned by:** unique client ID
+
+**Message format:** JSON with the structure written to [entity-updates](#entity-updates) and [schema-updates](schema-updates)
+
+### `connections`
+
+### `zone-changes`
+
+### `changes-by-device`
