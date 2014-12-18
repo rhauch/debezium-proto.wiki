@@ -186,9 +186,9 @@ Field | Type | Default | Description
 learning | boolean | `false` | If `true` then the entity should be used by the schema learning algorithm.
 includeBefore | boolean | `false` | If `true` then any results should include the representation of the entity before it is updated.
 includeAfter | boolean | `false` | If `true` then any results should include the representation of the entity after it is updated.
-error | string | Description of the failure. Included only if the "status" field value was not '1' (success).
-after | document | The complete representation of the entity after the patch was applied. Included only if the request’s "includeAfter" field value was previously "true".
-before | document | The complete representation of the entity before the patch was applied. Included only if the request’s "includeBefore" field value was previously "true".
+error | string | `null` | Description of the failure. Included only if the "status" field value was not '1' (success).
+before | document | `null` | The complete representation of the entity before the patch was applied. Included only if the request’s "includeBefore" field value was previously "true".
+after | document | `null` | The complete representation of the entity after the patch was applied. Included only if the request’s "includeAfter" field value was previously "true".
 
 **Sample Message:**
 Here’s a sample message that shows a successful update of the given entity in the "Contacts" collection, in response to the entity patch request given as the sample for the [entity-patches](#entity-patches) stream. 
