@@ -19,6 +19,8 @@ Debezium uses several different streams to store various kinds of data. Streams 
 
 **Partitioned by:** unique request ID
 
+**Durability:** ideally kept forever; otherwise time-based compacted
+
 **Message format:** JSON
 
 **Required Fields:**
@@ -87,6 +89,8 @@ Here’s a sample batch request that contains a single patch to set three fields
 **Key:** entity ID
 
 **Partitioned by:** entity ID
+
+**Durability:** time-based compacted; the content is derived from [entity-batches](#entity-batches)
 
 **Message format:** JSON
 
@@ -160,6 +164,8 @@ Here’s a sample patch request to set three fields on a single entity in the �
 
 **Partitioned by:** entity ID
 
+**Durability:** time-based compacted; the content is derived ultimately from [entity-batches](#entity-batches)
+
 **Message format:** JSON
 
 **Required Fields:**
@@ -176,6 +182,7 @@ entity | string | The unique identifier of the entity that is the target of the 
 parts | int | The total number of parts (e.g., patches) that make up the batch request.
 part | int | The 1-based part number for this patch within the batch.
 begun | long | The client-specific timestamp at which the request was submitted to the client.
+ended | long | The timestamp at which the request was completed
 ops | array | The array of operation documents that make up this patch.
 status | int | Patch status code specifies whether the patch was successful or, if failed, the reason for the failure. Possible values are: '1' for success, '2' if the identified entity did not exist, or '3' if the patch could not be applied. See also 'error' field.
 
@@ -224,6 +231,7 @@ Here’s a sample message that shows a successful update of the given entity in 
       ], 
       "status": 1, 
       "before": null,
+      "ended": 1415747086327, 
       "after": {
           "firstName": "Sally", 
           "lastName": "Anderson",
@@ -243,6 +251,8 @@ There are several things to note. First, the only responses recorded in the `ent
 **Key:** database ID
 
 **Partitioned by:** database ID
+
+**Durability:** ideally kept forever; otherwise time-based compacted
 
 **Message format:** JSON
 
@@ -301,6 +311,8 @@ Here’s a sample patch request to define a new field named `firstName` within t
 
 **Partitioned by:** database ID
 
+**Durability:** time-based compacted; the content is derived from [schema-patches](#schema-patches)
+
 **Message format:** JSON
 
 **Required Fields:**
@@ -314,6 +326,7 @@ dbid | string | Unique database name.
 parts | int | The total number of parts (e.g., patches) that make up the batch request.
 part | int | The 1-based part number for this patch within the batch.
 begun | long | The client-specific timestamp at which the request was submitted to the client.
+ended | long | The timestamp at which the request was completed
 ops | array | The array of operation documents that make up this patch.
 status | int | Patch status code specifies whether the patch was successful or, if failed, the reason for the failure. Possible values are: '1' for success, '2' if the identified entity did not exist, or '3' if the patch could not be applied. See also 'error' field.
 
@@ -352,6 +365,7 @@ Here’s a sample patch request to define a new field named `homePhone` within t
           }
       ],
       "status": 1, 
+      "ended": 1415747089327, 
       "before": {
           "Contacts" : {
               "fields" : {
@@ -411,6 +425,8 @@ Here’s a sample patch request to define a new field named `homePhone` within t
 
 **Partitioned by:** entity type (collection) of the entity and schema update
 
+**Durability:** time-based compacted; the content is derived from [schema-updates](#schema-updates)
+
 **Message format:** JSON
 * For schema updates, a structure outlined below.
 
@@ -434,7 +450,7 @@ status | int | Always '1' signifying the entity type was successfully updated.
 after | document | The complete representation of the entity type after the patch was applied to the schema.
 
 **Sample Message:**
-Here’s a sample patch request to define a new field named `homePhone` within the `Contacts` entity type of the `my-db` database.
+Here’s a sample patch message that shows an updated `Contacts` entity type in the `my-db` database.
 
 ```
   {
@@ -442,7 +458,7 @@ Here’s a sample patch request to define a new field named `homePhone` within t
       "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
       "request": 2, 
       "user": "jsmith", 
-      "begun": 1415747089827, 
+      "begun": 1415747089837, 
       "part": 1, 
       "status": 1, 
       "after": {
@@ -474,10 +490,224 @@ Here’s a sample patch request to define a new field named `homePhone` within t
 
 **Partitioned by:** unique client ID
 
+**Durability:** time-based compacted with age long enough to for responses to be delivered
+
 **Message format:** JSON with the structure written to [entity-updates](#entity-updates) and [schema-updates](schema-updates)
+
+** Required Fields:**
+
+The following are the minimal fields that must appear in this stream's messages.
+
+Field | Type | Description
+------|------|------------
+clientid | string | Unique identifier of the client process, typically represented as a type 4 (random) UUID as a hexadecimal string
+request | long | A unique request number specific to the client.
+user | string | Unique identifier of the user on behalf of which the client submitted the request.
+dbid | string | Unique database name.
+parts | int | The total number of parts (e.g., patches) that make up the original request.
+part | int | The 1-based number for this part.
+begun | long | The client-specific timestamp at which the request was submitted to the client.
+ended | long | The timestamp at which the request was completed
+status | int | Patch status code specifies whether the patch was successful or, if failed, the reason for the failure. Possible values are: '1' for success, '2' if the identified entity did not exist, or '3' if the patch could not be applied. See also 'error' field.
+
+### `complete-responses`
+
+**Description:** The stream that contains a message with all partial responses for a given request. If a request has only one part, then the complete response will be identical to the partial response. If a request has multiple parts, then only after all parts have been completed will the aggregate message with all partial responses be written to this stream.
+
+**Key:** unique request ID
+
+**Partitioned by:** unique client ID
+
+**Durability:** time-based compacted, long enough for the responses to be processed and read; derived entirely from [partial-responses](#partial-responses)
+
+**Message format:** JSON
+
+**Required Fields:**
+
+Field | Type | Description
+------|------|------------
+clientid | string | Unique identifier of the client process, typically represented as a type 4 (random) UUID as a hexadecimal string
+request | long | A unique request number specific to the client.
+user | string | Unique identifier of the user on behalf of which the client submitted the request.
+parts | int | The total number of parts (e.g., patches) that make up the batch request.
+begun | long | The client-specific timestamp at which the request was submitted to the client.
+ended | long | The timestamp at which the request was completed
+responses | array | An array containing each of the partial response messages that make up this total response
+
+**Sample Message:**
+Here’s a sample complete response message for a request with two parts that each created a separate "Contacts" entity.
+
+```
+  {
+      "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
+      "request": 2, 
+      "user": "jsmith", 
+      "begun": 1415747086227, 
+      "parts": 2, 
+      "responses": [
+          {
+              "db": "my-db", 
+              "collection": "Contacts", 
+              "zone": "default",
+              "entity": "400cb092-00af-4e44-bdcb-1a0c536692bf",
+              "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
+              "request": 2, 
+              "user": "jsmith", 
+              "begun": 1415747086227, 
+              "part": 1, 
+              "parts": 2, 
+              "ops": [
+                  {
+                      "op": "add", 
+                      "path": "firstName", 
+                      "value": "Sally"
+                  }, 
+                  {
+                      "op": "add", 
+                      "path": "lastName", 
+                      "value": "Anderson"
+                  }, 
+                  {
+                      "op": "add", 
+                      "path": "phone/home", 
+                      "value": "1-222-555-1234"
+                  }
+              ], 
+              "status": 1, 
+              "before": null,
+              "ended": 1415747086327, 
+              "after": {
+                  "firstName": "Sally", 
+                  "lastName": "Anderson",
+                  "phone": {
+                      "home": "1-222-555-1234"
+                  }
+              }
+          },
+          {
+              "db": "my-db", 
+              "collection": "Contacts", 
+              "zone": "default",
+              "entity": "101c3c90-e304-4279-b6a0-020363c925c6",
+              "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
+              "request": 2, 
+              "user": "jsmith", 
+              "begun": 1415747086227, 
+              "part": 2, 
+              "parts": 2, 
+              "ops": [
+                  {
+                      "op": "add", 
+                      "path": "firstName", 
+                      "value": "William"
+                  }, 
+                  {
+                      "op": "add", 
+                      "path": "lastName", 
+                      "value": "Johnson"
+                  }, 
+                  {
+                      "op": "add", 
+                      "path": "homePhone", 
+                      "value": "1-222-555-9876"
+                  }
+              ], 
+              "status": 1,
+              "ended": 1415747086328, 
+              "before": null,
+              "after": {
+                "firstName": "William",
+                "lastName": "Johnson",
+                "homePhone": "1-222-555-9876"
+              }
+          }
+     }
+  }
+```
 
 ### `connections`
 
+**Description:** The stream that is used to record which device and app are used when connecting to database using a driver. This information can be used to monitor and generate statistics of which versions of the app are being used by users and devices. In the prototype, a message is recorded for each method invocation on a driver instance. This may be too frequent; instead the app could explicitly invoke a method in the driver to register the device & user upon installation and upgrade of the app (and possibly upgrade of the OS when the app discovers the OS version has changed).
+
+**Key:** username
+
+**Partitioned by:** username
+
+**Durability:** time-based compacted, kept long enough to capture the desired statistics
+
+**Message format:** JSON
+
+**Required Fields:**
+
+Field | Type | Description
+------|------|------------
+clientid | string | Unique identifier of the client process, typically represented as a type 4 (random) UUID as a hexadecimal string
+dbid | string | Unique database name.
+user | string | Unique identifier of the user on behalf of which the client submitted the request.
+device | string | Unique device token for this app on the device. Some mobile OSes do not allow apps to obtain the actual unique device identifier, and instead return a device token. Debezium uses this field to associate one or more devices with each user.
+appVersion | string | The application-specific version identifier that initiated the connection
+begun | long | The client-specific timestamp at which the request was submitted to the client.
+
+**Sample Message:**
+Here’s a sample connection message:
+
+```
+  {
+      "db": "my-db", 
+      "clientid": "c297cf20-18bd-40e2-827d-9b563ca28ccd", 
+      "user": "jsmith", 
+      "device": "7980f77c-2529-4978-9281-c44297c0f57e", 
+      "appVersion": "1.1",
+      "begun": 1415747103842
+  }
+```
+
 ### `zone-changes`
 
+**Description:** The stream that records by zones the entity updates that occur, and that record which users/devices are subscribed to these changes within zones. Note that the latter are represented as entities within the built-in `$zoneSubscription` collection of each database, although they are partitioned by the zone ID that is the *subject* of the subscription (rather than the zone ID of the `$zoneSubscription` entity).
+
+**Key:** entity ID
+
+**Partitioned by:** zone ID
+
+**Durability:** time-based compacted; the content is derived from [entity-updates](#entity-updates)
+
+**Message format:** JSON with the same message structure as [entity-updates]($entity-updates).
+
 ### `changes-by-device`
+
+**Description:** The stream that records for each device the summaries of entity that changed within zones to which the device is subscribed. Each message is device-specific. For example, if two devices, "device1" and "device2" are both subscribed to the creation of new entities and deletion of entities within zone 'A', but only "device2" is subscribed to updates of entities within zone 'A', then when an entity in zone 'A' is created this stream will contain two messages: one representing the creation summary for "device1", and another representing the creation summary for "device2". However, if that same entity is updated, then this stream will contain only one message for "device2".
+
+**Key:** device ID
+
+**Partitioned by:** device ID
+
+**Durability:** time-based compacted, kept long enough for the summaries to be processed and sent via push notifications
+
+**Message format:** JSON
+
+**Required Fields:**
+
+Field | Type | Description
+------|------|------------
+dbid | string | Unique database name.
+collection | string | The name of the collection (e.g., type of entity).
+zone | string | The name of the zone within the collection.
+entity | string | The unique identifier of the entity that is the target of the patch.
+action | string | One of `created`, `updated`, or `deleted`
+ended | long | The timestamp at which the entity was changed
+
+**Sample Message:**
+Here’s a sample summary message:
+
+```
+  {
+      "db": "my-db", 
+      "collection": "Contacts", 
+      "zone": "default",
+      "entity": "101c3c90-e304-4279-b6a0-020363c925c6",
+      "action": "created",
+      "ended": 1415747086328
+  }
+```
+Note that the device is actually not included in the message, but it is included as the key for the message and used for partitioning.
