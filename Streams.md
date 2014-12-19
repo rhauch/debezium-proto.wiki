@@ -695,6 +695,7 @@ dbid | string | Unique database name.
 collection | string | The name of the collection (e.g., type of entity).
 zone | string | The name of the zone within the collection.
 entity | string | The unique identifier of the entity that is the target of the patch.
+notification | string | The unique identifier of this notification
 action | string | One of `created`, `updated`, or `deleted`
 ended | long | The timestamp at which the entity was changed
 
@@ -707,6 +708,7 @@ Here’s a sample summary message:
       "collection": "Contacts", 
       "zone": "default",
       "entity": "101c3c90-e304-4279-b6a0-020363c925c6",
+      "notification" : "c4b61f69-2180-4471-b00f-179be3c918c1",
       "action": "created",
       "ended": 1415747086328
   }
