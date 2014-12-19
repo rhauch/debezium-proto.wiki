@@ -10,6 +10,7 @@ Debezium uses several different streams to store various kinds of data. Streams 
 * [connections](#connections)
 * [zone-changes](#zone-changes)
 * [changes-by-device](#changes-by-device)
+* [device-notifications](#device-notifications)
 
 ### `entity-batches`
 
@@ -711,3 +712,40 @@ Here’s a sample summary message:
   }
 ```
 Note that the device is actually not included in the message, but it is included as the key for the message and used for partitioning.
+
+### `device-notifications`
+
+**Description:** _(Proposed)_ The stream records notification summaries for each device. Each message specifies the notifications that have yet to be acknowledged by the app on a particular device.
+
+**Key:** device ID
+
+**Partitioned by:** device ID
+
+**Durability:** time-based compacted, kept long enough for the information to be processed (presumably by a service that sent info to a Unified Push Service).
+
+**Message format:** JSON
+
+**Required Fields:**
+
+Field | Type | Description
+------|------|------------
+dbid | string | Unique database name.
+user | string | Unique identifier of the user on behalf of which the client submitted the request.
+device | string | Unique device token for this app on the device. Some mobile OSes do not allow apps to obtain the actual unique device identifier, and instead return a device token. Debezium uses this field to associate one or more devices with each user.
+count | int | The number of unacknowledged notifications for this user on this device
+begun | long | The timestamp at which the first notification was added
+ended | long | The timestamp at which the last notification was added
+
+**Sample Message:**
+Here’s a sample connection message:
+
+```
+  {
+      "db": "my-db", 
+      "user": "jsmith", 
+      "device": "7980f77c-2529-4978-9281-c44297c0f57e", 
+      "count": 3,
+      "begun": 1415747103842,
+      "ended": 1415747104012
+  }
+```
