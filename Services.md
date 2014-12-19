@@ -54,7 +54,7 @@ For messages from [schema-updates](Streams#schema-updates):
 This service stores no information locally, and merely consumes the incoming stream.
 
 ## Schema learning service
-The *schema learning service* consumes this [schema-learning](Streams#schema-learning) stream and maintains a learning model for each of the entity types it sees. If the incoming message is a schema update, then the update is immediately applied to the entity type within the learning model. On the other hand, if the incoming message is an entity update, the entity patch is fed through the learning model, which may change as a result. When the learning model does change, it is recorded as a patch to the schema, and this schema patch is immediately written back to the [schema-patches](Stream#schema-patches) stream.
+The *schema learning service* consumes this [schema-learning](Streams#schema-learning) stream and maintains a learning model for each of the entity types it sees. If the incoming message is a schema update, then the update is immediately applied to the entity type within the learning model. On the other hand, if the incoming message is an entity update, the entity patch is fed through the learning model, which may change as a result. When the learning model does change, it is recorded as a patch to the schema, and this schema patch is immediately written back to the [schema-patches](Stream#schema-patches) stream. See the [Schema learning](Scheam-learning) page for a more thorough description of how schema learning is implemented and its capabilities and limitations.
 
 **Consumes:** [schema-learning](Streams#schema-learning), partitioned by entity type name
 
