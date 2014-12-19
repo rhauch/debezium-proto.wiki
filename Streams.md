@@ -7,6 +7,7 @@ Debezium uses several different streams to store various kinds of data. Streams 
 * [schema-updates](#schema-updates)
 * [schema-learning](#schema-learning)
 * [partial-responses](#partial-responses)
+* [complete-responses](#complete-responses)
 * [connections](#connections)
 * [zone-changes](#zone-changes)
 * [changes-by-device](#changes-by-device)
