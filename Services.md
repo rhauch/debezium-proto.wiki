@@ -24,12 +24,92 @@ The device service consumes the [connections](Streams#connections) stream, maint
 ## Entity batch service
 ## Entity storage service
 ## Schema storage service
+
 ## Schema learning partitioning service
+The *schema learning partitioning service* consumes two different streams, entity updates and schema updates, and simply rewrites these messages to a different stream with a different partitioning scheme that puts an entity type and all associated instances into the same partition. This is more suitable for the [schema learning service](#schema-learning-service). 
+
+**Consumes:** 
+* [entity-updates](Streams#entity-updates), partitioned by entity ID
+* [schema-updates](Streams#schema-updates), partitioned by database ID
+
+**Outputs:** [schema-learning](Streams#schema-learning), partitioned by entity type name
+
+**Processing logic:**
+For messages from [entity-updates](Streams#entity-updates):
+1. Consume the update message
+1. If learning is enabled on this entity
+  1. Write the message to the [schema-learning](Streams#schema-learning), partitioning it by entity type name
+1. Mark the input message as consumed
+
+For messages from [schema-updates](Streams#schema-updates):
+1. Consume the update message
+1. If learning is enabled on this entity
+  1. For each entity type within the schema
+    1. Generate a message with the entity type representation in the `after` field
+    1. Write the message to the [schema-learning](Streams#schema-learning), partitioning it by entity type name
+1. Mark the input message as consumed
+
+**Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. After restarting the service following a crash, some inputs messages that were only partially processed when the crash occurred will be reprocessed, potentially resulting in some duplicated output messages. Therefore, downstream services must be tolerant of duplicate messages (which is likely not to be a problem, since it will at most imply an entity changed twice when it only changed once).
+
+This service stores no information locally, and merely consumes the incoming stream.
+
 ## Schema learning service
+The *schema learning service* consumes this [schema-learning](Streams#schema-learning) stream and maintains a learning model for each of the entity types it sees. If the incoming message is a schema update, then the update is immediately applied to the entity type within the learning model. On the other hand, if the incoming message is an entity update, the entity patch is fed through the learning model, which may change as a result. When the learning model does change, it is recorded as a patch to the schema, and this schema patch is immediately written back to the [schema-patches](Stream#schema-patches) stream.
+
+**Consumes:** [schema-learning](Streams#schema-learning), partitioned by entity type name
+
+**Outputs:** [schema-patches](Streams#schema-patches), partitioned by database ID
+
+**Processing logic:**
+1. Consume message from [schema-learning](Streams#schema-learning), partitioned by entity type name
+1. If the message represents an entity update response:
+  1. Find the learning model for the entity type
+  1. Apply the patch to the learning model
+  1. If the learning model changed the underlying entity type schema, then:
+    1. Write the resulting patch to the [schema-patches](Streams#schema-patches) stream, partitioned by database ID
+    1. Update the persisted cache of the learning model
+1. If the message represents a change to an entity type's definition:
+  1. Find the learning model for the entity type
+  1. Rebuild a new learning model using the entity type's new definition
+  1. Update the persisted cache of the learning model
+1. Mark that the input message was consumed
+
+**Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. After restarting the service following a crash, if the input message resulted in a schema patch and that schema patch was written just before the crash, then upon restart this same patch would be written again. However, the [schema storage service](#schema-storage-service) is tolerant of duplicate messages with no ill effects.
+
+The only information stored locally is a cached representation of the entity type definition. This information is stored in a local database, but it is also backed by a dedicated, replicated, and partitioned stream. Therefore, should the local database become lost or corrupt, the information can be recovered from the dedicated stream.
+
+Total loss of this service's local database, should it occur, does not affect any of the persisted entity or schema information.
+
 ## Response accumulator service
+The *response accumulator service* processes all [partial-response](Streams#partial-response) messages and aggregates the partial results from each request. When all of a request's parts have completed, then the aggregate response is written to the [complete-response](Streams#complete-response). Consumers of this stream will therefore see results only when all parts have completed.
+
+**Consumes:** [partial-response](Streams#partial-response), partitioned by request ID
+
+**Outputs:** [complete-response](Streams#complete-response), partitioned by request ID
+
+**Processing logic:**
+1. Consume message from [partial-response](Streams#partial-response), partitioned by request ID
+1. If the request contained only 1 part:
+  1. the forward it immediately to the output stream.
+1. Otherwise:
+  1. Find in the local cache/database the aggregate response message for this request
+  1. If no aggregate response message exists, create an empty one
+  1. Add the consumed response message to the aggregate
+  1. If responses for each request part have been added to the aggregate:
+    1. write the aggregate to the output stream
+    1. remove the aggregate response from the local cache/database
+  1. Otherwise:
+    1. write the aggregate response to the local cache/database
+1. Mark that the input message was consumed
+
+**Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. After restarting the service following a crash, some input messages that were only partially processed when the crash occurred will be reprocessed, potentially resulting in some duplicated output messages. Therefore, downstream services must be tolerant of duplicate messages.
+
+The only information stored locally is the incomplete aggregate response messages. Once an aggregate is complete, it is removed from the local store. This information is stored in a local database, but it is also backed by a dedicated, replicated, and partitioned stream. Therefore, should the local database become lost or corrupt, the information can be recovered from the dedicated stream.
+
+Total loss of this service's local database, should it occur, does not affect any of the persisted entity or schema information. It may, however, cause a number of messages that were already partially complete at the time to never be considered as finished. This could be averted by reprocessing the incoming stream from some point in time before the data loss.
 
 ## Changes in zone service
-The changes in zone service processes entity updates, converts them to summaries of what changed, and writes them out to a stream partitioned by zone ID. It also monitors any changed `$zoneSubscription` entities, and writes them out to the output stream partitioned by the zone ID of the zone that is the subject of the subscription (rather than the zone in `$zoneSubscription` entity is stored).
+The *changes in zone service* processes entity updates, converts them to summaries of what changed, and writes them out to a stream partitioned by zone ID. It also monitors any changed `$zoneSubscription` entities, and writes them out to the output stream partitioned by the zone ID of the zone that is the subject of the subscription (rather than the zone in `$zoneSubscription` entity is stored).
 
 **Consumes:** [entity-updates](Streams#entity-updates), partitioned by entity ID
 
@@ -43,14 +123,14 @@ The changes in zone service processes entity updates, converts them to summaries
   1. Write the entity update to the [zone-changes](Streams#zone-changes), partitioned by subject zone ID
 1. Create a summary message of the changed entity (including zone subscription entities), determining whether the entity was created, updated, or deleted.
 1. Write the summary message to the [zone-changes](Streams#zone-changes), partitioned by the changed entity's zone ID
-1. Mark that the message was consumed
+1. Mark that the input message was consumed
 
 **Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. After restarting the service following a crash, some inputs messages that were only partially processed when the crash occurred will be reprocessed, potentially resulting in some duplicated output messages. Therefore, downstream services must be tolerant of duplicate messages (which is likely not to be a problem, since it will at most imply an entity changed twice when it only changed once).
 
 This service stores no information locally, and merely consumes the incoming stream.
 
 ## Zone watch service
-The zone watch service is responsible for tracking zone subscriptions and using them to identify to which devices each entity change should be forwarded. 
+The *zone watch service* is responsible for tracking zone subscriptions and using them to identify to which devices each entity change should be forwarded. 
 
 **Consumes:** [zone-changes](Streams#zone-changes), partitioned by zone ID
 
@@ -68,14 +148,16 @@ The zone watch service is responsible for tracking zone subscriptions and using 
   1. Read from the cache/store the zone's list of subscriptions
   1. Remove or update the subscription in the zone's list of subscriptions
   1. Write list of subscriptions for the zone back to the cache/store
-1. Mark that the message was consumed
+1. Mark that the input message was consumed
 
 **Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. After restarting the service following a crash, some input messages that were only partially processed when the crash occurred will be reprocessed, potentially resulting in some duplicated output messages. Therefore, downstream services must be tolerant of duplicate messages.
 
 The only information stored locally is the list of subscriptions for each zone (seen by the service instance). This information is stored in a local database, but it is also backed by a dedicated, replicated, and partitioned stream. Therefore, should the local database become lost or corrupt, the information can be recovered from the dedicated stream.
 
+Total loss of this service's local database, should it occur, does not affect any of the persisted entity or schema information. All zone subscriptions can be rebuilt from the `$zoneSubscription` entities.
+
 ## Coalescing service
-The coalescing service is responsible for coalescing all of the notifications sent to a specific device.
+The *coalescing service* is responsible for coalescing all of the notifications sent to a specific device.
 
 **Consumes:** [changes-by-device](Streams#changes-by-device), partitioned by device ID
 
@@ -88,8 +170,10 @@ The coalescing service is responsible for coalescing all of the notifications se
 1. Write the list back to the cache/store
 1. Build an output message with the total number of notifications in the list, the device, the user, etc.
 1. Write the output message to [device-notifications](Streams#device-notifications), partitioned by device ID
-1. Mark that the message was consumed
+1. Mark that the input message was consumed
 
 **Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. After restarting the service following a crash, some input messages that were only partially processed when the crash occurred will be reprocessed, potentially resulting in some duplicated output messages. Therefore, downstream services must be tolerant of duplicate messages.
 
 The only information stored locally is the list of subscriptions for each zone (seen by the service instance). This information is stored in a local database, but it is also backed by a dedicated, replicated, and partitioned stream. Therefore, should the local database become lost or corrupt, the information can be recovered from the dedicated stream.
+
+Total loss of this service's local database, should it occur, does not affect any of the persisted entity or schema information.
