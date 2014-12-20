@@ -36,12 +36,14 @@ The *schema learning partitioning service* consumes two different streams, entit
 
 **Processing logic:**
 For messages from [entity-updates](Streams#entity-updates):
+
 1. Consume the update message
 1. If learning is enabled on this entity
   1. Write the message to the [schema-learning](Streams#schema-learning), partitioning it by entity type name
 1. Mark the input message as consumed
 
 For messages from [schema-updates](Streams#schema-updates):
+
 1. Consume the update message
 1. If learning is enabled on this entity
   1. For each entity type within the schema
@@ -61,6 +63,7 @@ The *schema learning service* consumes this [schema-learning](Streams#schema-lea
 **Outputs:** [schema-patches](Streams#schema-patches), partitioned by database ID
 
 **Processing logic:**
+
 1. Consume message from [schema-learning](Streams#schema-learning), partitioned by entity type name
 1. If the message represents an entity update response:
   1. Find the learning model for the entity type
@@ -88,6 +91,7 @@ The *response accumulator service* processes all [partial-response](Streams#part
 **Outputs:** [complete-response](Streams#complete-response), partitioned by request ID
 
 **Processing logic:**
+
 1. Consume message from [partial-response](Streams#partial-response), partitioned by request ID
 1. If the request contained only 1 part:
   1. the forward it immediately to the output stream.
@@ -116,6 +120,7 @@ The *changes in zone service* processes entity updates, converts them to summari
 **Outputs:** [zone-changes](Streams#zone-changes), partitioned by zone ID
 
 **Processing logic:**
+
 1. Consume message from [entity-updates](Streams#entity-updates), partitioned by entity ID
 1. Extract the zone ID of the changed entity
 1. If the changed entity is from the built-in `$zoneSubscription` collection:
@@ -137,6 +142,7 @@ The *zone watch service* is responsible for tracking zone subscriptions and usin
 **Outputs:** [changes-by-device](Streams#changes-by-device), partitioned by device ID
 
 **Processing logic:**
+
 1. Consume message from [zone-changes](Streams#zone-changes), partitioned by zone ID
 1. If the message is a summary of an entity change, then:
   1. Generate a unique notification identifier for this change
@@ -164,6 +170,7 @@ The *coalescing service* is responsible for coalescing all of the notifications 
 **Outputs:** [device-notifications](Streams#device-notifications), partitioned by device ID
 
 **Processing logic:**
+
 1. Consume message from [changes-by-device](Streams#changes-by-device), partitioned by device ID
 1. Find in local cache/store the list of all notifications for the device; if none is found create an empty document
 1. Add the notification to the list, ensuring that the notification does not appear more than once
