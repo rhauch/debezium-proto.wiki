@@ -7,8 +7,8 @@ This project is currently just a prototype for a more complete system. It was de
 
 1. Identify directions that satisfy the requirements of data access, data sync, subscriptions, and push notifications within the context of a data service for the LiveOak and AeroGear projects.
 1. Identify the techniques and patterns client apps can use to access and update data even when:
-  1. multiple versions of the client app use the same LiveOak database/application;
-  1. many clients are concurrently updating the same data;
+  1. multiple versions of the client app use the same database (or application in LiveOak terms);
+  1. many clients are concurrently updating the same data
 1. Identify the pros/cons of the pre-defined consistency policies, how they might be implemented, and how they might be affected by the notion of *public* and *private* database. Are transactions required? Is it possible for a data service to be eventually consistent but repeatable and predictable without the use of transactions?
 1. Identify the pros/cons of schemas for client app development.
 1. Identify the feasibility of *schema learning*? What is easily accomplished, and what is more difficult to infer?
