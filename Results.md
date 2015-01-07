@@ -14,14 +14,19 @@ Mobile networks are also more limited than wired internet connections. These net
 Additional problems result from the simple movement of the users with their devices. Some areas are not covered (or are covered poorly) by mobile networks. Some older buildings limit the transmission of network signals. WiFi networks are shorter range, so even when some locations are covered by WiFi networks, simply moving a short distance can cause at least short-term disconnects. Finally, some social contracts prevent or discourage the user of mobile devices in certain contexts.
 
 ### Devices are part of the distributed data service
-Mobile apps often store at least some data on the device. This is an effective way of allowing the user to continue using the app even if/when the device is not connected to a network. However, having local copies of frequently-changing data makes these applications more complicated and difficult to develop.
+Mobile apps often store at least some data on the device. This is an effective way of allowing the user to continue using the app even if/when the device is not connected to a network. Having local copies of frequently-changing data makes the apps more complicated and difficult to develop, but this is often acceptable given the aforementioned constraints of mobile devices and networks. Any effective mobile data service must provide an easy way to synchronize data.
+
+## Data service API
 
 
+## The data service API must make data synchronization easier
+The capabilities and design of the backend data storage service directly impacts how much work is required by app developers to program apps to keep and update locally stored data. For example, CRUD-based services offer separate methods to create, read, update, and delete entities. When the update methods require the client to submit the entire updated entity (i.e., the new representation of the entity), then a client wishing to update an entity will likely need to:
 
-* **All devices are part of the distributed data service** - A mobile app will often  Very often a single app will be installed on many devices
+1. issue one network request to read the latest representation of that entity, 
+1. update that representation locally, and 
+1. submit to the service a second network request with the updated representation.
 
-1. The app will be installed on many devices, and a single user might install the app one multiple devices.
-1. Each installed copy of a mobile app stores some data locally on the device. With local storage, all devices are an integral part of the now very large distributed data service. Keeping all o, where (ideally) all data throughout all of these devices and backend services be kept in sync at all times.
-1. Mobile devices are not always connected to a data network. This makes it diff
-1. Mobile device networks have bandwidth limits that are often technical and economic.
-1. Mobile device radios are big consumers of the limited battery power, so using   consume the limited power that when used indiscriminately , and indiscriminate use of radio increased power consumption rates is  with limited power supplies, and using the radios and wireless
+If another client changed the entity in between steps 1 and 3, then step 3 may fail if the data service cannot merge this client's changes onto the changes made by the other client. a conflict the update will likely fail
+Apps that keep and update locally stored data may require developers to write more complex code
+App developers may have toThe amount of work required by app developers to keep local data updated is made more difficult 
+
