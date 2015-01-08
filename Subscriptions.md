@@ -1,3 +1,5 @@
+Debezium makes it possible for mobile apps to subscribe to entities stored within a database's collections. When changes to those entities are made, Debezium captures these as events and sends push notifications to the subscribed apps so they can read and respond to the events. This page describes how this works.
+
 ### Mobile push notifications
 
 Apple, Google, and the other companies that make mobile device operating systems provide services and infrastructure for sending *push notifications* to devices as soon as the devices are reachable. To minimize power consumption, push notifications are lightweight messages with very small optional app-specific payloads. When a device receives its notification(s), it forwards them to the appropriate app, which can then decide how it wants to handle the notification: it can display the notification's information on the screen, it can perform work in the background, and/or it can construct a different message to display to the user.
@@ -20,7 +22,6 @@ This approach has a couple of advantages:
 
 ### One user, multiple devices
 Debezium's subscription mechanism works when a single user has the same app installed on one device or on several devices. Each subscription is device-specific, so a user might configure the app on one device to receive events for changes to all of the user's entities, and to configure the app on a different device to receive events only for some entities.
-
 
 
 
