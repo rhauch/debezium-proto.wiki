@@ -26,7 +26,7 @@ Mobile apps therefore have fairly simple and straightforward responsibilities:
 
 1. Read entities as necessary, locally storing some or all of these entities.
 1. Subscribe to any zones in which entity changes will be sent to the app via push notification.
-Record changes to local entities as patches.
+1. Record changes to local entities as patches.
 1. If connected, submit the patches to Debezium and wait for the response stating whether the patch was successful. If there is no connection, the patches can be stored for later submission.
 1. Update local storage with the latest representations, which may arrive via push notifications or be returned from patch submission requests.
 
