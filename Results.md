@@ -1,5 +1,20 @@
 The Debezium prototype was developed in a short period of time but still was able to successfully demonstrate the benefits of a stream-oriented approach for storing data for mobile apps. This page presents a summary of what this prototype accomplished.
 
+* [Goals](#Goals)
+* [Approach](#Approach)
+* [Developing apps for mobile devices](#Developing-apps-for-mobile-devices)
+* [Data service API for mobile apps](#Data-service-API-for-mobile-apps)
+* [Stream-based](#Stream-based)
+* [Databases, entities and collections](#Databases-entities-and-collections)
+* [Events and notifications](#Events-and-notifications)
+* [Schema learning](#Schema-learning)
+* [Use within LiveOak and FeedHenry](#Use-within-LiveOak-and-FeedHenry)
+* [Cloud and OpenShift](#Cloud-and-OpenShift)
+* [Security and private/public collections](#Security-and-private-public-collections)
+* [Benefits](#Benefits)
+* [Shortcomings](#Shortcomings)
+* [Next steps](#Next-steps)
+
 ## Goals
 The original goals for this prototype were as follows:
 
@@ -19,7 +34,7 @@ This prototype effort attempted to find a simple API that worked well for data s
 
 Since the prototype effort would likely entail some areas that involved low-risk and well-understood technologies or approaches, and if necessary these components would be simplified to allow the project to focus upon areas with more unknowns and/or higher-risk. For example, Debezium includes support for sending notifications to mobile devices. To save time, the project only stubbed out this functionality since it could be easily implemented in the future by plugging in and reusing existing AeroGear Unified Push Server functionality.
 
-## Developing the API for mobile data service
+## Developing apps for mobile devices
 
 Mobile devices operate with different constraints than other traditional networked systems and thus have limited or intermittent connectivity. These limitations stem from characteristics of the mobile devices and networks:
 
