@@ -1,19 +1,19 @@
 The Debezium prototype was developed in a short period of time but still was able to successfully demonstrate the benefits of a stream-oriented approach for storing data for mobile apps. This page presents a summary of what this prototype accomplished.
 
-* [Goals](#Goals)
-* [Approach](#Approach)
-* [Developing apps for mobile devices](#Developing-apps-for-mobile-devices)
-* [Data service API for mobile apps](#Data-service-API-for-mobile-apps)
-* [Stream-based](#Stream-based)
-* [Databases, entities and collections](#Databases-entities-and-collections)
-* [Events and notifications](#Events-and-notifications)
-* [Schema learning](#Schema-learning)
-* [Use within LiveOak and FeedHenry](#Use-within-LiveOak-and-FeedHenry)
-* [Cloud and OpenShift](#Cloud-and-OpenShift)
-* [Security and private/public collections](#Security-and-private-public-collections)
-* [Benefits](#Benefits)
-* [Shortcomings](#Shortcomings)
-* [Next steps](#Next-steps)
+* [Goals](#goals)
+* [Approach](#approach)
+* [Developing apps for mobile devices](#developing-apps-for-mobile-devices)
+* [Data service API for mobile apps](#data-service-API-for-mobile-apps)
+* [Stream-based](#stream-based)
+* [Databases, entities and collections](#databases-entities-and-collections)
+* [Events and notifications](#events-and-notifications)
+* [Schema learning](#schema-learning)
+* [Use within LiveOak and FeedHenry](#use-within-LiveOak-and-FeedHenry)
+* [Cloud and OpenShift](#cloud-and-openshift)
+* [Security and private/public collections](#security-and-privatepublic-collections)
+* [Benefits](#benefits)
+* [Shortcomings](#shortcomings)
+* [Next steps](#next-steps)
 
 ## Goals
 The original goals for this prototype were as follows:
