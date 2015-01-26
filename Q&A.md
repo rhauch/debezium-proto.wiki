@@ -1,4 +1,11 @@
-This page contains a series of answers to some anticipated questions about the project. These questions and answers are organized into topics.
+This page contains a series of answers to some anticipated questions about the project. These questions and answers are organized into the following topics:
+
+* [Project](#project)
+* [Data service API](#data-service-api)
+* [Technology](#technology)
+* [Organization of data](#organization-of-data)
+* [Schemas](#schemas)
+* [Security](#security)
 
 ## Project
 
