@@ -22,8 +22,86 @@ The services are:
 The device service consumes the [connections](Streams#connections) stream, maintains a database of all device tokens for each username, and (proposed) writes out summary messages every time a device is added or removed.
 
 ## Entity batch service
+The *entity batch service* consumes a single stream of batch requests and for each batch simply writes each patch to the output stream. The incoming batch requests are recorded directly from client requests, but since they contain requests for multiple entities (potentially in different zones and collections) they are not suitable for direct processing. Instead, this service breaks up the batches into patches that are easily partitioned and processed by downstream services.
+
+**Consumes:** [entity-batches](Streams#entity-batches), partitioned by database ID
+
+**Outputs:** [entity-patches](Streams#entity-patches), partitioned by entity ID
+
+**Processing logic:**
+
+1. Consume the batch request message
+1. For each patch request within the batch request
+  1. Write the message to the [entity-patches](Streams#entity-patches), partitioning it by entity ID
+1. Mark the input message as consumed
+
+**Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. After restarting the service following a crash, some inputs messages that were only partially processed when the crash occurred will be reprocessed, potentially resulting in some duplicated output messages. Therefore, downstream services must be tolerant of duplicate messages (which is likely not to be a problem, since it will at most imply an entity changed twice when it only changed once).
+
+This service stores no information locally, and merely consumes the incoming stream.
+
 ## Entity storage service
+The *entity storage service* is perhaps one of the most important services within Debezium. It is responsible for processing incoming entity patch requests and recording/updating the state for each entity. The patch requests are partitioned by entity ID, so a single service will be responsible only for those entities within the assigned partition(s). The service is stateful and uses a local database to maintain a cache of the latest state of each entity it sees. This database is also backed by a replicated and partitioned log (stream) so that the entire local database can be rebuilt should the database be corrupted or lost.
+
+**Consumes:** [entity-patches](Streams#entity-patches), partitioned by entity ID
+
+**Outputs:** 
+* [entity-updates](Streams#entity-updates), partitioned by entity ID
+* [partial-responses](Streams#partial-responses), partitioned by client ID
+
+**Processing logic:**
+
+1. Consume the patch request message
+1. Create a response message into which results will be placed
+1. Read from the local database the identified entity (if it exists)
+1. Based upon the type of request:
+  1. For a read request
+    1. If the entity does not exist, record an error in the response message
+    1. Write into the response message the entity's current representation
+  1. For an update request, 
+    1. If the entity does not exist, create a new entity representation; otherwise, record the entity's current (non-updated) representation in the response message's `before` field
+    1. Attempt to apply the patch to the entity
+      1. If the patch failed, record the error in the response message
+      1. If the patch succeeded, store the updated entity and write to the response message the new representation and timestamp information
+1. Write the response message to the output streams
+1. Mark the input message as consumed
+
+**Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. If the service crashes after step 1 but before step 6, then when the service is restarted it will reprocess the same input message it was processing when the crash occurred. If the patch were a read request, the response will be generated and (re)written to the output streams; if the patch were an update, then the patch would be re-applied to the entity, and since patches are idempotent there will be no net change to the entity, but a response message will be generated and (re)written to the output streams.
+
+As mentioned above, this service maintains a local database to cache the latest state of each entity it sees. While the local database is itself not replicated, if the database crashes or is lost, the database can be rebuilt from the persisted and replicated log of database changes.
+
+Should this service's local database *and* its persistent and replicated log be completely lost, the service's state could be rebuilt by replaying all the recorded patch requests in the [entity-patches](Streams#entity-patches) input stream. If that is lost, they can be rebuilt from the upstream [entity-batches](Streams#entity-batches) stream.
+
 ## Schema storage service
+The *schema storage service* is responsible for processing incoming schema patch requests and recording/updating the state for each schema, and it is nearly identical to the *entity storage service*. The schema patch requests are partitioned by database ID, so a single service will be responsible only for those entities within the assigned partition(s). The service is stateful and uses a local database to maintain a cache of the latest state of each schema it sees. This database is also backed by a replicated and partitioned log (stream) so that the entire local database can be rebuilt should the database be corrupted or lost.
+
+**Consumes:** [schema-patches](Streams#schema-patches), partitioned by database ID
+
+**Outputs:** 
+* [schema-updates](Streams#schema-updates), partitioned by database ID
+* [partial-responses](Streams#partial-responses), partitioned by client ID
+
+**Processing logic:**
+
+1. Consume the patch request message
+1. Create a response message into which results will be placed
+1. Read from the local database the identified schema (if it exists)
+1. Based upon the type of request:
+  1. For a read request
+    1. If the schema does not exist, record an error in the response message
+    1. Write into the response message the schema's current representation
+  1. For an update request, 
+    1. If the schema does not exist, create a new schema representation; otherwise, record the schema's current (non-updated) representation in the response message's `before` field
+    1. Attempt to apply the patch to the schema
+      1. If the patch failed, record the error in the response message
+      1. If the patch succeeded, store the updated schema and write to the response message the new representation and timestamp information
+1. Write the response message to the output streams
+1. Mark the input message as consumed
+
+**Failure tolerance:** This service is tolerant of crashes and will not lose or corrupt any data. If the service crashes after step 1 but before step 6, then when the service is restarted it will reprocess the same input message it was processing when the crash occurred. If the patch were a read request, the response will be generated and (re)written to the output streams; if the patch were an update, then the patch would be re-applied to the schema, and since patches are idempotent there will be no net change to the schema, but a response message will be generated and (re)written to the output streams.
+
+As mentioned above, this service maintains a local database to cache the latest state of each schema it sees. While the local database is itself not replicated, if the database crashes or is lost, the database can be rebuilt from the persisted and replicated log of database changes.
+
+Should this service's local database *and* its persistent and replicated log be completely lost, the service's state could be rebuilt by replaying all the recorded patch requests in the [schema-patches](Streams#schema-patches) input stream in which were recorded all of the client requests to read or modify the schema.
 
 ## Schema learning partitioning service
 The *schema learning partitioning service* consumes two different streams, entity updates and schema updates, and simply rewrites these messages to a different stream with a different partitioning scheme that puts an entity type and all associated instances into the same partition. This is more suitable for the [schema learning service](#schema-learning-service). 
