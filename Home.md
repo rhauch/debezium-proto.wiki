@@ -81,4 +81,4 @@ There are several features of Debezium that makes all of this possible:
 * Multiple patches can be submitted as a single *batch*. This saves network traffic and makes it easier for the mobile application.
 
 ## Next?
-To learn more, start with the [results of the prototype](Results) and then look at the more detailed documentation of the [API](Data-Service-API), [services](Services), [streams](Streams), [schema learning](Schema-learning), [subscriptions](Subscriptions), and some [example apps](Examples). And, you can always look at and run the [code](https://github.com/rhauch/debezium/).
+To learn more, start with the [results of the prototype](Results) and then look at the more detailed documentation of the [API](Data-Service-API), [services](Services), [streams](Streams), [schema learning](Schema-learning), [subscriptions](Subscriptions), some [example apps](Examples), and some [Q&A](Q&A). And, you can always look at and run the [code](https://github.com/rhauch/debezium/).
