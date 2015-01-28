@@ -101,7 +101,7 @@ Debezium doesn't currently do much with the schemas, but it is likely that a sch
 
 ## Blocking within an asynchronous architecture
 
-To submit a batch of read requests or patches for processing, the Debezium driver submits the batch of requests to the `[entity-batches](Streams#entity-batches)` stream, which is then asynchronously processed with downstream services. However, the driver needs to return a response for the request with either the entities requested in read requests or the status of the patch application for each entity. Debezium has a specific `[partial-responses](Streams#partial-responses)` stream that is written to by various services and read by threads within the driver instances. 
+To submit a batch of read requests or patches for processing, the Debezium driver submits the batch of requests to the [entity-batches](Streams#entity-batches) stream, which is then asynchronously processed with downstream services. However, the driver needs to return a response for the request with either the entities requested in read requests or the status of the patch application for each entity. Debezium has a specific [partial-responses](Streams#partial-responses) stream that is written to by various services and read by threads within the driver instances. 
 
 This very simple system allows the drivers to register response handlers for each request, to have a central thread that processes the `partial-responses` stream, and to invoke the client's handler functions when each part of the total results is available. 
 
@@ -112,7 +112,7 @@ Note that the design of the Debezium driver API is such that the client-supplied
 3. submits the batch request to the `entity-batches` stream, and 
 4. returns
 
-The submitted batch request is then asynchronously processed by the `[entity-batch-service](Services#entity-batch-service)`, which breaks it into 3 separate requests and records those requests on the `[entity-patches](Streams#entity-patches)` stream. The `[entity-storage-service](Services#entity-storage-service)` asynchronously processes each of the requests in the `entity-patches` stream and for each will output the results (either the entity representation for a read request, or the updated entity for a patch) to the `partial-results` stream (keyed by the unique request ID).
+The submitted batch request is then asynchronously processed by the [entity-batch-service](Services#entity-batch-service), which breaks it into 3 separate requests and records those requests on the [entity-patches](Streams#entity-patches) stream. The [`entity-storage-service`](Services#entity-storage-service) asynchronously processes each of the requests in the `entity-patches` stream and for each will output the results (either the entity representation for a read request, or the updated entity for a patch) to the `partial-results` stream (keyed by the unique request ID).
 
 The Debezium driver, meanwhile, has a thread that is consuming the `partial-results` stream looking only for those response messages with a request ID originating from that driver. For each applicable response message it finds and invokes the client-supplied handler with the response message.
 
