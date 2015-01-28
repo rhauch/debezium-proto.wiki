@@ -112,7 +112,7 @@ Note that the design of the Debezium driver API is such that the client-supplied
 3. submits the batch request to the `entity-batches` stream, and 
 4. returns
 
-The submitted batch request is then asynchronously processed by the `[entity-batch-service](Services#entity-batch-service), which breaks it into 3 separate requests and records those requests on the `[entity-patches](Streams#entity-patches)` stream. The `[entity-storage-service](Services#entity-storage-service)` asynchronously processes each of the requests in the `entity-patches` stream and for each will output the results (either the entity representation for a read request, or the updated entity for a patch) to the `partial-results` stream (keyed by the unique request ID).
+The submitted batch request is then asynchronously processed by the `[entity-batch-service](Services#entity-batch-service)`, which breaks it into 3 separate requests and records those requests on the `[entity-patches](Streams#entity-patches)` stream. The `[entity-storage-service](Services#entity-storage-service)` asynchronously processes each of the requests in the `entity-patches` stream and for each will output the results (either the entity representation for a read request, or the updated entity for a patch) to the `partial-results` stream (keyed by the unique request ID).
 
 The Debezium driver, meanwhile, has a thread that is consuming the `partial-results` stream looking only for those response messages with a request ID originating from that driver. For each applicable response message it finds and invokes the client-supplied handler with the response message.
 
@@ -154,7 +154,7 @@ This prototype effort had several positive lessons learned and benefits:
 This prototype effort had several shortcomings:
 
 1. Lack of query capability: This was determined to be relatively low risk, since one very straightforward approach would be to add a new service that stores data in an [ElasticSearch](http://elasticsearch.org) cluster/instance. The particular indexes for each collection could be controlled by the schemas. (One of the existing services already consumes schema changes, so that is straightforward.) Using a separate ElasticSearch cluster/instance would also make it very easy for the driver(s) to simply forward queries to ElasticSearch via REST calls and then immediately return the results. On the other hand, using messages to 
-1. The inability to easily deploy Samza on OpenShift (see [above](#Cloud-and-OpenShift)). If Debezium is continued, Samza would have to be replaced or enhanced to support OpenShift. At this point, it's not clear which is the least amount of work, but ignoring that enhancing Samza to support OpenShift is probably a better approach.
+1. The inability to easily deploy Samza on OpenShift (see [above](#Cloud-and-OpenShift)). If Debezium is continued, Samza would have to be [replaced or enhanced to support OpenShift](../issues/4). At this point, it's not clear which is the least amount of work, but ignoring that enhancing Samza to support OpenShift is probably a better approach.
 1. Deploying stateful PODs on Kubernetes/OpenShift is apparently not as easy as deploying stateless containers and PODs. Other than improving the ability for Kafka and Samza to run on top of Kubernetes/OpenShift (see below), perhaps the next best thing is to offer a series of Kubernetes/OpenShift pods:
   1. A pod for ZooKeeper instances (if it cannot be replaced with `etcd`)
   1. A pod for Kafka instances
@@ -167,7 +167,10 @@ The result of this short-lived prototype shows that there is substantial promise
 
 There are several things that could happen next:
 
-1. Continue development of Debezium as a data service for mobile apps. This could be done as either a new OSS project or within the LiveOak efforts. Short term goals would be to issue a release as soon as possible, and work with the LiveOak and AeroGear to provide a working MBaaS data service offering the new API. Some technology used within the prototype might need to be re-evaluated (such as Samza; see above), and other technology might be considered (such as ElasticSearch, Cassandra, etc.).
+1. Continue development of Debezium as a data service for mobile apps. This could be done as either a new OSS project or within the LiveOak efforts. Short term goals would be to issue a release as soon as possible, and work with the LiveOak and AeroGear to provide a working MBaaS data service offering the new API. Some technology used within the prototype might need to be re-evaluated (such as [avoiding Samza](../issues/4)), and other technology might be considered (such as ElasticSearch, Cassandra, etc.). Other enhancement ideas include:
+  1. [Add metrics](../issues/5) that describe how well each service is processing each message, and which requests resulted in an error in the service.
+  1. [Re-evaluate using JSON for messages](../issues/6) stored in the streams.
+  1. [Continuous queries](../issues/7)
 1. Look for other uses of log-based and stream-based processing within JBoss and RedHat, including:
   1. Data virtualization and integration, including perhaps change data capture.
   1. Monitoring to better support much larger volumes of metrics data, reducing the monitoring overhead and footprint in the monitored services and increasing the flexibility in the analysis and reporting system.
@@ -181,7 +184,6 @@ There are several things that could happen next:
     a. distributed listeners for asynchronous microservices (allowing clients to block until their requests are partially processed)
 1. Collaborating with Apache Kafka to offer integrated support for Kubernetes/OpenShift. For example, perhaps consider using `etcd` rather than ZooKeeper for coordination.
 1. Collaborating with Apache Samza to offer integrated support for Kubernetes/OpenShift. Because some services will own their own state and that state can be local, if those services fail in OpenShift (or other fabrics) it may take time to start up and synchronize an additional process. This may suggest a need to offer "warm" (or in-sync) replicas of services to use upon failure of other primary services.
-
 
 
 
