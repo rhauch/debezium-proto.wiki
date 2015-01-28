@@ -176,12 +176,12 @@ There are several things that could happen next:
   1. Monitoring to better support much larger volumes of metrics data, reducing the monitoring overhead and footprint in the monitored services and increasing the flexibility in the analysis and reporting system.
   1. Add integrated support for Kafka (and message logs in general) to Vert.x, to abstract away the implementation of the logs from the framework.
   1. Provide other new turn-key microservices (similar to KeyCloak) for use by enterprise apps and within Fuse and MBaaS (e.g., LiveOak and FeedHenry), such as:
-    a. event storage (for use with push notifications)
-    a. device management and storage
-    a. continuous queries
-    a. data subscriptions
-    a. artifact storage
-    a. distributed listeners for asynchronous microservices (allowing clients to block until their requests are partially processed)
+    1. event storage (for use with push notifications)
+    1. device management and storage
+    1. continuous queries
+    1. data subscriptions
+    1. artifact storage
+    1. distributed listeners for asynchronous microservices (allowing clients to block until their requests are partially processed)
 1. Collaborating with Apache Kafka to offer integrated support for Kubernetes/OpenShift. For example, perhaps consider using `etcd` rather than ZooKeeper for coordination.
 1. Collaborating with Apache Samza to offer integrated support for Kubernetes/OpenShift. Because some services will own their own state and that state can be local, if those services fail in OpenShift (or other fabrics) it may take time to start up and synchronize an additional process. This may suggest a need to offer "warm" (or in-sync) replicas of services to use upon failure of other primary services.
 
