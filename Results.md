@@ -8,7 +8,7 @@ The Debezium prototype was developed in a short period of time but still was abl
 * [Databases, entities and collections](#databases-entities-and-collections)
 * [Events and notifications](#events-and-notifications)
 * [Schema learning](#schema-learning)
-* [Blocking within an asynchronous architecture](#blocking-within-an-asynchronous architecture)
+* [Blocking within an asynchronous architecture](#blocking-within-an-asynchronous-architecture)
 * [Use within LiveOak and FeedHenry](#use-within-liveoak-and-feedhenry)
 * [Cloud and OpenShift](#cloud-and-openshift)
 * [Security and private/public collections](#security-and-privatepublic-collections)
