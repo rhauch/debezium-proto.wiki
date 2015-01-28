@@ -3,9 +3,10 @@ This page contains descriptions of several notional apps that highlight some of 
 # Contacts App
 
 ## Requirements
+
 This simple example manages a private set of *contacts* with names, titles, email addresses, phone numbers, addresses, and other information. Only the relevant information will be stored for a given contact, so most of the information is considered optional. A user only has access to their contacts.
 
-A single user can have the app installed on multiple devices. The app should synchronize all of the user's contacts on each device: when the user changes or a contact on one device, the updated contact should appear in the app on the other devices without notifying the user (via badges or notifications). 
+A single user can have the app installed on multiple devices. The app should synchronize all of the user's contacts on each device: when the user changes a contact on one device, the updated contact should appear in the app on the other devices without notifying the user (via badges or notifications). 
 
 ## Approach
 The developer provisions a new database for this app, and the app stores all contacts within the "Contacts" collection within this database. However, all contacts owned by a user are stored within a zone (in the collection) named with the username.
@@ -60,7 +61,7 @@ Note that Debezium discovered that all `age` fields had an integer value.
 
 Each time the app submits a patch to Debezium, the response includes the latest state of the entity and whether the patch was applied. The app can use the response to update any contacts stored locally in the phone. Since the only conflicts might come from apps on the user's own presumably small number of devices, this particular app can use a simple conflict resolution algorithm that merely rebuilds and submits a new patch based upon the updated state.
 
-To be notified when contacts are created, updated, or deleted, the app can on each device create a subscription so that it automatically receive push notifications for these cases. So, when the user uses one device to submit a request to update the `title` of a particular contact, Debezium determines that a "background" notification should be sent to each of the users devices with the number of unacknowledged notifications, which in this case is just "1". (The Debezium prototype does track zone subscriptions and determine which devices need to be notified, but it does not yet actually call a push notification service.)
+To be notified when contacts are created, updated, or deleted, the app can on each device create a subscription so that it automatically receive push notifications for these cases. So, when the user uses one device to submit a request to update the `title` of a particular contact, Debezium determines that a "background" notification should be sent to each of the user's devices with the number of unacknowledged notifications, which in this case is just "1". (The Debezium prototype does track zone subscriptions and determine which devices need to be notified, but it does not yet actually call a push notification service.)
 
 The push notification service sends a notification to each device, and because it is a "background" notification the app on each device is awoken if not already running and given the notification (rather than immediately display a notification to the user). Push notifications contain very little data, so instead the app must fetches from Debezium the details of any unacknowledged notification(s); the details of each notification include the affected entity ID and whether it was created, updated, or removed. Then, the app processes each notification by reading the created and updated entities from Debezium, and updating the apps local store to reflect the latest entity states. Only after the notifications have been processed by the app should the app call to Debezium to acknowledge that the specific notifications have been processed; this will prevent this app from seeing these same notifications again.
 
