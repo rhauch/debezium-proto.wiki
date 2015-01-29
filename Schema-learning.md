@@ -13,7 +13,7 @@ For the prototype, the schema learning model actually uses the entity patches to
 ## Example
 To give a better understanding of how the schema learning service works, consider an empty collection for which the entity type has no known fields. We’ll walk though a series of messages that add or change the entities in the collection, and we’ll see how the schema learning process works.
 
-After a request to create a new contact for Sally is processed by the entity storage service, the entity update resulting from that service is eventually written to the [schema-learning](Streams#schema-learning] stream as follows:
+After a request to create a new contact for Sally is processed by the entity storage service, the entity update resulting from that service is eventually written to the [schema-learning](Streams#schema-learning) stream as follows:
 ```
   {
       "db": "my-db", 
