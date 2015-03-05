@@ -1,5 +1,5 @@
 ## What is Debezium?
-Debezium is a prototype for a **fast**, **scalable**, **distributed**, **durable**, and **eventually consistent** data service for mobile apps, and can be easily incorporated into Mobile Backend As A Service (MBaaS) systems. It is easy to use, and can reliably handle large volumes of data and large numbers of concurrent changes. It stores all data in durable, replicated, and partitioned transaction logs, and its functionality is implemented as a series of microservices that consume these logs and produce other logs. Debezium can provide mobile data storage for a Mobile Backend As A Service (MBaaS).
+Debezium is a prototype for a **fast**, **scalable**, **distributed**, **durable**, and **[sequentially  consistent](https://aphyr.com/posts/313-strong-consistency-models)** data service for mobile apps, and can be easily incorporated into Mobile Backend As A Service (MBaaS) systems. It is easy to use, and can reliably handle large volumes of data and large numbers of concurrent changes. It stores all data in durable, replicated, and partitioned transaction logs, and its functionality is implemented as a series of microservices that consume these logs and produce other logs. Debezium can provide mobile data storage for a Mobile Backend As A Service (MBaaS).
 
 ## This is a prototype
 
@@ -9,7 +9,7 @@ This project is currently just a prototype for a more complete system. It was de
 1. Identify the techniques and patterns client apps can use to access and update data even when:
   1. multiple versions of the client app use the same database (or application in LiveOak terms);
   1. many clients are concurrently updating the same data
-1. Identify the pros/cons of the pre-defined consistency policies, how they might be implemented, and how they might be affected by the notion of *public* and *private* database. Are transactions required? Is it possible for a data service to be eventually consistent but repeatable and predictable without the use of transactions?
+1. Identify the pros/cons of the pre-defined consistency policies, how they might be implemented, and how they might be affected by the notion of *public* and *private* database. Are transactions required? Is it possible for a data service to be sequential consistent without the use of transactions?
 1. Identify the pros/cons of schemas for client app development.
 1. Identify the feasibility of *schema learning*? What is easily accomplished, and what is more difficult to infer?
 1. Identify how dynamically provisioning databases affects the design of the data service.
