@@ -138,7 +138,7 @@ The original Debezium proposal suggested that it might be important to support c
 ## Benefits
 This prototype effort had several positive lessons learned and benefits:
 
-1. A log- or stream-based architecture is very exciting, and makes it possible to have eventually-consistent, replicated, and very durable data storage. It is a massive advantage for consumers to control where in the log they read, and is a big leap beyond traditional-based message-oriented approaches.
+1. A log- or stream-based architecture is very exciting, and makes it possible to have [sequentially-consistent](https://aphyr.com/posts/313-strong-consistency-models), replicated, and very durable data storage. It is a massive advantage for consumers to control where in the log they read, and is a big leap beyond traditional-based message-oriented approaches.
 1. A microservices-basd approach makes it very easy to encapsulate logic within small, self-contained, separately managed, and isolated/independent services. Microservices can be easily composed to add functionality to the system, often with no impact on any of the other microservices. Each microservice is composed of a single thread, keeping them very simple. These microservices can be deployed as separate processes, or several difference services can be packaged together for deployment to a single process. Additionally, each microservice can maintain its own state in a local or external store.
 1. Pairing microservices with persistent logs results in a very capable architecture with tremendous advantages, especially for high-volume processing use cases. This project showed that it is also very applicable for managing and storing data, even when that data is not within a traditional data storage system, and even without using transactions of any kind.
 1. Using partitioned logs and then clustering the microservices such that each partition is consumed by only one instance of a microservice makes it very easy to manage *and partition* state within the microservices. 
@@ -185,7 +185,6 @@ There are several things that could happen next:
     1. distributed listeners for asynchronous microservices (allowing clients to block until their requests are partially processed)
 1. Collaborating with Apache Kafka to offer integrated support for Kubernetes/OpenShift. For example, perhaps consider using `etcd` rather than ZooKeeper for coordination.
 1. Collaborating with Apache Samza to offer integrated support for Kubernetes/OpenShift. Because some services will own their own state and that state can be local, if those services fail in OpenShift (or other fabrics) it may take time to start up and synchronize an additional process. This may suggest a need to offer "warm" (or in-sync) replicas of services to use upon failure of other primary services.
-
 
 
 
