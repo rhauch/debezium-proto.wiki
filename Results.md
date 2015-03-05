@@ -62,7 +62,7 @@ Of course, Debezium may not always be able to apply a patch. For example, while 
 Debezium also allows the client to add assertions to each patch. When the patch is submitted to Debezium, Debezium will first check each assertion against the latest data and only if all assertions are satisfied will the patch be applied. This gives even more control to the mobile app.
 
 ## Stream-based
-From Debezium's perspective, it is receiving a continuous stream of read requests and patches from mobile app clients. Debezium records these incoming requests in a durable, replicated, and persistent log. Once a request has been included in the log, it will always be processed. Typically this will happen almost immediately, but in the case of a catastrophic failure it will eventually be processed.
+From Debezium's perspective, it is receiving a continuous stream of read requests and patches from mobile app clients. Debezium records these incoming requests in a durable, replicated, and persistent log. Once a request has been included in the log, it will always be processed. Typically this will happen almost immediately, but in the case of a catastrophic failure it will eventually be processed. Debezium is [sequentially consistent](https://aphyr.com/posts/313-strong-consistency-models), since individual updates to entities are atomic (strongly-consistent), but other corresponding changes to caches or other derived information are processed asynchronously but in-order.
 
 Debezium uses a microservice to continuously consume these requests, process them, and write them out to another log (or stream). Other services then consume messages from these streams, process them, and generate output message on another stream. The output stream of one service is an input stream to one or more other services. Thus, data flows from service to service not via message passing but via these persistent streams. 
 
@@ -185,7 +185,6 @@ There are several things that could happen next:
     1. distributed listeners for asynchronous microservices (allowing clients to block until their requests are partially processed)
 1. Collaborating with Apache Kafka to offer integrated support for Kubernetes/OpenShift. For example, perhaps consider using `etcd` rather than ZooKeeper for coordination.
 1. Collaborating with Apache Samza to offer integrated support for Kubernetes/OpenShift. Because some services will own their own state and that state can be local, if those services fail in OpenShift (or other fabrics) it may take time to start up and synchronize an additional process. This may suggest a need to offer "warm" (or in-sync) replicas of services to use upon failure of other primary services.
-
 
 
 
