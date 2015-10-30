@@ -1,5 +1,5 @@
 ## What is Debezium?
-Debezium is a prototype for a **fast**, **scalable**, **distributed**, **durable**, and **[causally  consistent](https://aphyr.com/posts/313-strong-consistency-models)** data service for mobile apps, and can be easily incorporated into Mobile Backend As A Service (MBaaS) systems. It is easy to use, and can reliably handle large volumes of data and large numbers of concurrent changes. It stores all data in durable, replicated, and partitioned transaction logs, and its functionality is implemented as a series of microservices that consume these logs and produce other logs. Debezium can provide mobile data storage for a Mobile Backend As A Service (MBaaS).
+Debezium is a prototype for a **fast**, **scalable**, **distributed**, **durable**, and **[sequentially  consistent](https://aphyr.com/posts/313-strong-consistency-models)** data service for mobile apps, and can be easily incorporated into Mobile Backend As A Service (MBaaS) systems. It is easy to use, and can reliably handle large volumes of data and large numbers of concurrent changes. It stores all data in durable, replicated, and partitioned transaction logs, and its functionality is implemented as a series of microservices that consume these logs and produce other logs. Debezium can provide mobile data storage for a Mobile Backend As A Service (MBaaS).
 
 ## This is a prototype
 
